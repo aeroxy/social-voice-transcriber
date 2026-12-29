@@ -28,13 +28,19 @@ const BLOCK_CLASS = 'svt-red-block'
  */
 const ID_ATTR = 'data-svt-red-id'
 
-/** Inherits the bubble's own colour: white on the blue outgoing bubble, dark on the grey incoming one. */
+/**
+ * Inherits the bubble's own colour: white on the blue outgoing bubble, dark on
+ * the grey incoming one. The bubble has no padding of its own (the voice row
+ * inside it carries 10px 12px) and clips what overflows, so the block brings the
+ * same side padding: without it the link sat flush on the bubble's edge and the
+ * bubble never widened past the voice row's 68px.
+ */
 function injectStyles(): void {
   if (document.getElementById(STYLE_ID)) return
   const style = document.createElement('style')
   style.id = STYLE_ID
   style.textContent = `
-    .svt-red-block { display:block; max-width:280px; color:inherit; margin-top:4px; }
+    .svt-red-block { display:block; max-width:280px; box-sizing:border-box; padding:0 12px 10px; margin-top:-4px; color:inherit; }
     .svt-red-row { display:block; font-size:12px; line-height:1.4; color:inherit; }
     .svt-red-btn {
       border:0; background:none; padding:0; font:inherit; color:inherit;
