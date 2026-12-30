@@ -11,6 +11,7 @@
  *   wa   id: the row's `data-id`              audio: the message's `filehash`
  *   ig   id: the attachment fbid              audio: the same fbid
  *   red  id: the row's `data-message-id`      audio: the message's `voiceFileId`
+ *   dc   id: the message id                  audio: the attachment id
  *
  * `get` refuses an entry whose stamp doesn't match the message's current audio.
  * Do not "simplify" that away. The id says *which bubble* a transcript belongs
@@ -25,7 +26,7 @@
  * scripts reach it directly.
  */
 
-export type Site = 'wa' | 'ig' | 'red'
+export type Site = 'wa' | 'ig' | 'red' | 'dc'
 
 const PREFIX = 'transcript:'
 /** Above this many stored transcripts, the oldest are dropped. */
@@ -98,7 +99,7 @@ async function sweep(): Promise<void> {
 /** How many transcripts are cached right now, per site. */
 export async function count(): Promise<Record<Site, number>> {
   const all = await chrome.storage.local.get(null)
-  const counts: Record<Site, number> = { wa: 0, ig: 0, red: 0 }
+  const counts: Record<Site, number> = { wa: 0, ig: 0, red: 0, dc: 0 }
   for (const k of Object.keys(all)) {
     if (!k.startsWith(PREFIX)) continue
     const site = k.slice(PREFIX.length).split(':')[0] as Site

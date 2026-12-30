@@ -23,11 +23,12 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 async function refresh(): Promise<void> {
   const counts = await store.count()
-  const n = counts.wa + counts.ig + counts.red
+  const n = counts.wa + counts.ig + counts.red + counts.dc
   const by = [
     ['WhatsApp', counts.wa],
     ['Instagram', counts.ig],
     ['RED', counts.red],
+    ['Discord', counts.dc],
   ]
     .filter(([, c]) => c)
     .map(([site, c]) => `${site} ${c}`)

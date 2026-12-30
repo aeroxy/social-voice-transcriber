@@ -1,6 +1,6 @@
 {
   "name": "social-voice-transcriber",
-  "description": "Transcribe WhatsApp, Instagram and RED voice messages in place",
+  "description": "Transcribe WhatsApp, Instagram, RED and Discord voice messages in place",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,6 +12,7 @@
     "whatsapp",
     "instagram",
     "xiaohongshu",
+    "discord",
     "transcription",
     "speech-to-text"
   ],

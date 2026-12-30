@@ -69,7 +69,7 @@ describe('count and clearAll', () => {
     await store.set('red', 'A3', AUDIO, 'three')
     await store.set('red', 'A4', AUDIO, 'four')
     // The write counter shares the storage area and must not be counted.
-    expect(await store.count()).toEqual({ wa: 1, ig: 1, red: 2 })
+    expect(await store.count()).toEqual({ wa: 1, ig: 1, red: 2, dc: 0 })
   })
 
   test('clearAll removes every transcript and the sweep counter, and reports the number', async () => {

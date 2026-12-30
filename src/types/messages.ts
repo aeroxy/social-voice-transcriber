@@ -4,6 +4,7 @@
  *   whatsapp     TRANSCRIBE       the clip's bytes, read from WhatsApp's own decrypted-media cache
  *   instagram    TRANSCRIBE_URL   the clip's CDN url, read from Instagram's Relay store
  *   xiaohongshu  TRANSCRIBE_URL   the clip's CDN url, read from RED's IM API
+ *   discord      TRANSCRIBE_URL   the clip's CDN url, read off the player's own <audio>
  *
  * The content scripts hold the message identity and the transcript cache
  * (`chrome.storage` is theirs directly). What is left here is what the page may
@@ -22,6 +23,6 @@ export type Request =
       /** The clip's bytes, base64. Already base64 because that is what QuillBot takes. */
       audioBase64: string
     }
-  | { type: 'TRANSCRIBE_URL'; site: 'ig' | 'red'; url: string }
+  | { type: 'TRANSCRIBE_URL'; site: 'ig' | 'red' | 'dc'; url: string }
 
 export type TranscribeResult = { ok: true; text: string } | { ok: false; error: string }
