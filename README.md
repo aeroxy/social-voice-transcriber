@@ -5,7 +5,8 @@
 <h1 align="center">Social Voice Transcriber</h1>
 
 <p align="center">
-  Transcribes voice messages in place on WhatsApp Web, Instagram and RED (小红书),
+  Transcribes voice messages in place on WhatsApp Web, Instagram, RED (小红书)
+  and Discord,
   reading each clip from wherever the site already keeps it.
 </p>
 
@@ -15,7 +16,7 @@
 
 ## Why
 
-None of the three gives you a way out of listening on the web:
+None of the four gives you a way out of listening on the web:
 
 - **WhatsApp Web** shows a player, a duration and a speed control, and nothing
   else. WhatsApp's voice-message transcripts are a phone feature, run on-device,
@@ -27,6 +28,7 @@ None of the three gives you a way out of listening on the web:
   it. The audio itself is fine (standard MP4/HE-AAC).
 - **RED**'s speech-to-text is app-only: every voice message read on the web
   carried `toTextState: -1`.
+- **Discord** plays a voice message and offers no transcript.
 
 So the extension adds a **Transcribe** link under every voice message, and when
 it cannot transcribe a clip it says why.
@@ -58,19 +60,23 @@ since Instagram's CDN fails CORS from the page.
 (the page signs the request itself, by patching `fetch`) and gets back the clip's
 link, a plain MP4 on RED's CDN, and its `voiceFileId`.
 
-**Keeping the transcript.** All three virtualise the thread, so scrolling a clip
+**Discord: from its own player.** The player's `<audio>` carries the clip's
+signed CDN url, and the row's id carries the message id. The url is read at
+click time, since Discord re-signs it on every render.
+
+**Keeping the transcript.** All four virtualise the thread, so scrolling a clip
 out of view destroys everything injected into it. Transcripts are cached per site
 and message id, and each is stamped with the identity of the audio it was made
-from (`filehash`, fbid, `voiceFileId`). An entry whose stamp no longer matches is
+from (`filehash`, fbid, `voiceFileId`, attachment id). An entry whose stamp no longer matches is
 discarded and re-derived rather than served with full confidence forever.
 
 **Transcribing it.** `POST` the bytes to
 `https://quillbot.com/api/raven/stt/process-recording` and read `data.raw`. No
 key, no account, and it takes Ogg/Opus and MP4/AAC as-is, so there is no
 transcoding. The service worker makes that call (WhatsApp's CSP blocks it from
-the page) and downloads Instagram's and RED's clips.
+the page) and downloads Instagram's, RED's and Discord's clips.
 
-WhatsApp and RED transcripts keep a **Retranscribe** control, which ignores the
+WhatsApp, RED and Discord transcripts keep a **Retranscribe** control, which ignores the
 cache and asks again. The toolbar icon opens a popup with the **transcription
 timeout** (one deadline covering the download and the QuillBot call), how many
 transcripts are cached per site, and a two-press **Clear all transcripts**.
@@ -82,11 +88,13 @@ transcripts are cached per site, and a two-press **Clear all transcripts**.
 | `src/entrypoints/instagram-main.content.ts` | Main world: the clip url out of Instagram's Relay store |
 | `src/entrypoints/xiaohongshu.content.ts` | RED: finds clips, injects the button, renders transcripts |
 | `src/entrypoints/xiaohongshu-main.content.ts` | Main world: the clip url out of RED's IM API |
+| `src/entrypoints/discord.content.ts` | Discord: finds clips, injects the button, renders transcripts |
 | `src/entrypoints/background.ts` | QuillBot, and the CDN downloads the pages can't make |
 | `src/entrypoints/popup/` | Transcription timeout, cached counts, Clear all |
 | `src/lib/whatsapp/` | Clip discovery; message id → decrypted clip, out of WhatsApp's own cache |
 | `src/lib/instagram/` | Clip discovery; fbid → url, from the Relay store; bubble legibility |
 | `src/lib/red/voice.ts` | Clip discovery; the IM API's voice payload |
+| `src/lib/discord/voice.ts` | Clip discovery; the clip url off the player |
 | `src/lib/transcript-store.ts` | Caches transcripts so scrolling doesn't lose them |
 | `src/lib/bridge.ts` | Hands stored transcripts to other code on the page that asks |
 | `src/lib/quillbot.ts` | Bytes → text |
@@ -101,7 +109,7 @@ bun run build
 
 Load `.output/chrome-mv3` unpacked. There is nothing to configure and nothing to
 sign into: Transcribe links appear under voice messages on `web.whatsapp.com`,
-`instagram.com` and `xiaohongshu.com`.
+`instagram.com`, `xiaohongshu.com` and `discord.com`.
 
 For development, `bun run dev` launches a browser with the extension loaded.
 That browser has its own profile, so each site needs signing into once.
@@ -139,5 +147,5 @@ decide whether that's acceptable before using this.
 - Each site's lookup rests on its internals: WhatsApp's `data-icon="ptt-status"`
   player and its media cache's naming; Instagram's `PolarisRelayEnvironment`
   module and `XFBSlideAudioAttachment` fields; RED's row attributes and history
-  API. If one changes, that site says it cannot find the audio rather than
+  API; Discord's `chat-messages-…` row ids and its player's markup. If one changes, that site says it cannot find the audio rather than
   guessing.

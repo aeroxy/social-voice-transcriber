@@ -11,16 +11,17 @@ console.log(`[SVT] service worker init — v${__VERSION__}, built ${__BUILD_TIME
  * boundary; it is a check that a changed record shape cannot send some other
  * resource's bytes off-machine.
  */
-const CLIP_HOST: Record<'ig' | 'red', RegExp> = {
+const CLIP_HOST: Record<'ig' | 'red' | 'dc', RegExp> = {
   ig: /(^|\.)(fbsbx\.com|fbcdn\.net|cdninstagram\.com)$/,
   red: /(^|\.)xhscdn\.com$/,
+  dc: /^cdn\.discordapp\.com$/,
 }
 
 /**
  * Download, then transcribe, inside one budget: the deadline the user set is for
  * the whole wait, and either step can be the one that stalls.
  */
-async function transcribeUrl(site: 'ig' | 'red', url: string, timeoutMs: number): Promise<string> {
+async function transcribeUrl(site: 'ig' | 'red' | 'dc', url: string, timeoutMs: number): Promise<string> {
   if (!CLIP_HOST[site].test(new URL(url).hostname)) {
     throw new Error('That does not look like a voice clip url.')
   }

@@ -4,8 +4,8 @@ use bun typecheck
 
 be concise
 
-One extension for three sites' voice messages: WhatsApp Web, Instagram, and RED
-(小红书). Each site gets its own content script, because each keeps its audio
+One extension for four sites' voice messages: WhatsApp Web, Instagram, RED
+(小红书) and Discord. Each site gets its own content script, because each keeps its audio
 somewhere different; the transcript cache, the QuillBot call, the timeout
 setting, the popup and the handoff to other code on the page are shared. It
 replaced `wa-voice-transcriber` and `ig-voice-transcriber`, whose sections below
@@ -156,13 +156,34 @@ for free. Don't reimplement the signer: it breaks on RED's next deploy. Read
 RED's own speech-to-text is app-only: every voice message read on the web
 carried `toTextState: -1`.
 
+## Discord
+
+### Finding the audio
+
+Everything is in the DOM, so there is no main-world script. The row is
+`<li id="chat-messages-<channel>-<message>">`; the player's `<audio
+preload="none">` holds a `<source>` whose src is
+`https://cdn.discordapp.com/attachments/<channel>/<attachment>/voice-message.ogg?ex=…&is=…&hm=…`.
+The `<audio>` itself has no src until it plays, so read the `<source>`. The
+attachment id is the audio's identity, the same `attachments[].id` the REST API
+returns. Verified live; see `src/lib/discord/voice.ts`.
+
+The url is signed and expires (`ex=`). Discord re-signs it whenever it renders
+the message, so it is read off the element at click time and never stored. The
+clip is Ogg/Opus, like WhatsApp's, and the background fetches it like Instagram's
+and RED's.
+
+The block mounts after the player's `nonVisualMediaItem_…` box, stamped with the
+attachment id. Its colours are Discord's theme variables with `inherit` as the
+fallback, so it follows light and dark.
+
 ## Shared
 
 ### The transcript cache must be checkable
 
 Transcripts are keyed by site and message id **and** stamped with the identity of
 the audio they were made from (WhatsApp's `filehash`, Instagram's attachment
-fbid, RED's `voiceFileId`; tabulated in `src/lib/transcript-store.ts`); `get` refuses an entry whose stamp does not match the
+fbid, RED's `voiceFileId`, Discord's attachment id; tabulated in `src/lib/transcript-store.ts`); `get` refuses an entry whose stamp does not match the
 message's current audio. Do not "simplify" that away.
 
 The reason is a real observed failure. A profile was found with one voice note
@@ -199,7 +220,7 @@ untrusted, so driving the button from devtools needs a real input event
 
 ### DOM blocks are stamped with their message id
 
-WhatsApp and RED; Instagram marks the bubble and checks its block is still there.
+WhatsApp, RED and Discord; Instagram marks the bubble and checks its block is still there.
 WhatsApp virtualises the thread and React owns the markup, so a row element can
 be re-used for a different message. `scan` therefore compares the injected
 block's `data-svt-wa-id` against the row's current `data-id` and remounts on a
@@ -224,14 +245,14 @@ for somebody's long clips. `clampTimeout` is total — every unusable stored val
 becomes the default or the nearest bound — because a bad value would otherwise
 hang forever or abort instantly.
 
-For Instagram and RED the background downloads the clip first, inside the same
+For Instagram, RED and Discord the background downloads the clip first, inside the same
 budget: the deadline the user set is for the whole wait.
 
 ### Speech-to-text
 
 `https://quillbot.com/api/raven/stt/process-recording`, posted from the service
 worker. No API key, no account, no sign-in. It takes the clip as base64 bytes
-and returns `data.raw`. It accepts WhatsApp's Ogg/Opus and Instagram's and RED's MP4/AAC as-is —
+and returns `data.raw`. It accepts WhatsApp's and Discord's Ogg/Opus and Instagram's and RED's MP4/AAC as-is —
 verified against real clips — so there is no transcoding and no `AudioContext`.
 
 Found via the sibling `reap-agent`, which uses the same endpoint server-side
@@ -245,7 +266,7 @@ evidence it is needed.
 
 The worker exists **only** for this call. WhatsApp's `connect-src` CSP blocks a
 page-context fetch to QuillBot (verified: it fails outright), so the POST has to
-happen off the page under `host_permissions`. It also fetches Instagram's and RED's clips (Instagram's CDN sends no
+happen off the page under `host_permissions`. It also fetches Instagram's, RED's and Discord's clips (Instagram's CDN sends no
 CORS headers). Everything else, the DOM, each site's own stores, `chrome.storage`,
 the content scripts do themselves.
 
