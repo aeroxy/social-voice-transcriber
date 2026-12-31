@@ -62,14 +62,22 @@ function showError(output: HTMLElement, message: string): void {
   output.textContent = message
 }
 
+/**
+ * How to put a finished transcript into a mounted block. A clip scrolled away
+ * and back while it was transcribing has a new block, mounted before the text
+ * was stored, which the old one's click handler has to reach.
+ */
+const showIn = new WeakMap<Element, (text: string) => void>()
+
 async function mount(item: HTMLElement, messageId: string, attachmentId: string): Promise<void> {
   const output = document.createElement('div')
   const row = document.createElement('div')
   row.className = 'svt-dc-row'
   const block = document.createElement('div')
   block.className = BLOCK_CLASS
+  const stamp = `${messageId}:${attachmentId}`
   // Stamped before the first await, so a concurrent scan sees a claimed player.
-  block.setAttribute(ID_ATTR, `${messageId}:${attachmentId}`)
+  block.setAttribute(ID_ATTR, stamp)
   block.append(output, row)
   item.after(block)
 
@@ -89,6 +97,12 @@ async function mount(item: HTMLElement, messageId: string, attachmentId: string)
   }
   if (cached) showTranscript(output, cached)
   button.textContent = idleLabel()
+  // The text always; the label only when idle, or a run of its own still under
+  // way would read as finished. A failure of that run then sits beside the text.
+  showIn.set(block, (text) => {
+    showTranscript(output, text)
+    if (!button.disabled) button.textContent = idleLabel()
+  })
 
   button.addEventListener('click', async (event) => {
     // Only a real click: the worker behind this uploads the clip to a third party.
@@ -115,6 +129,9 @@ async function mount(item: HTMLElement, messageId: string, attachmentId: string)
       await store.set('dc', messageId, attachmentId, result.text).catch((e: unknown) =>
         console.error('[SVT] failed to cache a transcript:', e),
       )
+      for (const other of document.querySelectorAll(`.${BLOCK_CLASS}[${ID_ATTR}="${stamp}"]`)) {
+        if (other !== block) showIn.get(other)?.(result.text)
+      }
     } else {
       showError(output, result.error)
     }
