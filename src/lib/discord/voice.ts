@@ -24,12 +24,17 @@ export interface FoundClip {
   item: HTMLElement
 }
 
-/** The attachment id in a Discord CDN url, or null when the url isn't one. */
+/**
+ * The attachment id in a voice message's CDN url, or null when the url isn't
+ * one. Discord names every voice message `voice-message.ogg`; an uploaded audio
+ * file plays in the same kind of player but is not a voice message, and two of
+ * them in one message would share one cache key.
+ */
 export function attachmentIdOf(src: string): string | null {
   try {
     const url = new URL(src)
     if (url.hostname !== 'cdn.discordapp.com') return null
-    return url.pathname.match(/^\/attachments\/\d+\/(\d+)\//)?.[1] ?? null
+    return url.pathname.match(/^\/attachments\/\d+\/(\d+)\/voice-message\.ogg$/)?.[1] ?? null
   } catch {
     return null
   }
@@ -40,11 +45,15 @@ function srcOf(audio: HTMLAudioElement): string {
   return audio.querySelector('source')?.src || audio.currentSrc || audio.src
 }
 
-/** The audio url of a clip `findClips` returned, current as of now. */
-export function clipUrl(item: HTMLElement): string | null {
+/**
+ * The clip's url as of now, or null when the player no longer plays that
+ * attachment: React may have handed the node to another message since the block
+ * was mounted, and its audio must not be cached under this one's stamp.
+ */
+export function clipUrl(item: HTMLElement, attachmentId: string): string | null {
   const audio = item.querySelector('audio')
   const src = audio && srcOf(audio)
-  return src && attachmentIdOf(src) ? src : null
+  return src && attachmentIdOf(src) === attachmentId ? src : null
 }
 
 /** Every voice message currently rendered, in DOM order. */

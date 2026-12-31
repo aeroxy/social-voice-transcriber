@@ -12,9 +12,10 @@ import type { Request, TranscribeResult } from '@/types/messages'
 const STYLE_ID = 'svt-dc-styles'
 const BLOCK_CLASS = 'svt-dc-block'
 /**
- * The attachment a mounted block was built for. React can re-use a node for
- * another message, and without the stamp `scan` would leave one player showing
- * another's transcript.
+ * The message and attachment a mounted block was built for. React can re-use a
+ * node for another message, and without the stamp `scan` would leave one player
+ * showing another's transcript. Both, since a forward plays the original's
+ * attachment under its own message id.
  */
 const ID_ATTR = 'data-svt-dc-id'
 
@@ -68,7 +69,7 @@ async function mount(item: HTMLElement, messageId: string, attachmentId: string)
   const block = document.createElement('div')
   block.className = BLOCK_CLASS
   // Stamped before the first await, so a concurrent scan sees a claimed player.
-  block.setAttribute(ID_ATTR, attachmentId)
+  block.setAttribute(ID_ATTR, `${messageId}:${attachmentId}`)
   block.append(output, row)
   item.after(block)
 
@@ -97,7 +98,7 @@ async function mount(item: HTMLElement, messageId: string, attachmentId: string)
     button.textContent = 'Transcribing…'
 
     let result: TranscribeResult
-    const url = clipUrl(item)
+    const url = clipUrl(item, attachmentId)
     if (!url) {
       result = { ok: false, error: 'Could not find this voice message’s audio. Reload the page and try again.' }
     } else {
@@ -126,7 +127,7 @@ function scan(): void {
   for (const { messageId, attachmentId, item } of findClips()) {
     const existing = item.nextElementSibling
     if (existing?.classList.contains(BLOCK_CLASS)) {
-      if (existing.getAttribute(ID_ATTR) === attachmentId) continue
+      if (existing.getAttribute(ID_ATTR) === `${messageId}:${attachmentId}`) continue
       // Same node, different message: React re-used it.
       existing.remove()
     }
