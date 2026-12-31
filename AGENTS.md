@@ -173,8 +173,11 @@ the message, so it is read off the element at click time and never stored. The
 clip is Ogg/Opus, like WhatsApp's, and the background fetches it like Instagram's
 and RED's.
 
-The block mounts after the player's `nonVisualMediaItem_…` box, stamped with the
-attachment id. Its colours are Discord's theme variables with `inherit` as the
+Only `voice-message.ogg` counts: an uploaded audio file plays in the same kind
+of player, and two in one message would share a cache key. The block mounts
+after the player's `nonVisualMediaItem_…` box, stamped with the message and
+attachment ids, and a click sends the clip only if the player still plays that
+attachment. Its colours are Discord's theme variables with `inherit` as the
 fallback, so it follows light and dark.
 
 ## Shared
@@ -220,7 +223,7 @@ untrusted, so driving the button from devtools needs a real input event
 
 ### DOM blocks are stamped with their message id
 
-WhatsApp, RED and Discord; Instagram marks the bubble and checks its block is still there.
+WhatsApp, RED and Discord (which stamps the attachment id too); Instagram marks the bubble and checks its block is still there.
 WhatsApp virtualises the thread and React owns the markup, so a row element can
 be re-used for a different message. `scan` therefore compares the injected
 block's `data-svt-wa-id` against the row's current `data-id` and remounts on a

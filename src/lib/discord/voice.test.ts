@@ -35,6 +35,11 @@ describe('attachmentIdOf', () => {
     expect(attachmentIdOf(src('1587365593386844360'))).toBe('1587365593386844360')
   })
 
+  test('refuses an uploaded audio file: only voice messages count', () => {
+    expect(attachmentIdOf(src('1').replace('voice-message.ogg', 'song.mp3'))).toBeNull()
+    expect(attachmentIdOf(src('1').replace('voice-message.ogg', 'memo.ogg'))).toBeNull()
+  })
+
   test('refuses anything but Discord’s CDN', () => {
     expect(attachmentIdOf(src('1', 'media.example.com'))).toBeNull()
     expect(attachmentIdOf('https://cdn.discordapp.com/emojis/123.png')).toBeNull()
@@ -71,6 +76,16 @@ describe('findClips', () => {
     const [clip] = findClips()
     const source = clip!.item.querySelector('source')!
     source.src = src('1587365593386844360').replace('hm=abc', 'hm=fresh')
-    expect(clipUrl(clip!.item)).toContain('hm=fresh')
+    expect(clipUrl(clip!.item, clip!.attachmentId)).toContain('hm=fresh')
+  })
+
+  test('clipUrl refuses a player that now plays another attachment, or nothing', () => {
+    document.body.innerHTML = row()
+    const [clip] = findClips()
+    const source = clip!.item.querySelector('source')!
+    source.src = src('999')
+    expect(clipUrl(clip!.item, clip!.attachmentId)).toBeNull()
+    clip!.item.querySelector('audio')!.remove()
+    expect(clipUrl(clip!.item, clip!.attachmentId)).toBeNull()
   })
 })
