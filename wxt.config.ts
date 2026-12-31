@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'wxt'
 
 const chromeProfile = '.wxt/chrome-data'
@@ -14,6 +15,20 @@ export default defineConfig({
     chromiumArgs: ['--hide-crash-restore-bubble'],
   },
   vite: () => ({
+    plugins: [
+      {
+        // Unminified output marks each module with `//#region <id>`, and a
+        // virtual entry's id embeds its source's absolute path, which would
+        // ship the build machine's home directory in the release zip.
+        name: 'strip-project-root',
+        generateBundle(_: unknown, bundle: Record<string, { type: string; code?: string }>) {
+          const root = resolve('.')
+          for (const file of Object.values(bundle)) {
+            if (file.type === 'chunk' && file.code) file.code = file.code.replaceAll(root, '.')
+          }
+        },
+      },
+    ],
     define: {
       __VERSION__: JSON.stringify(pkg.version),
       __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
