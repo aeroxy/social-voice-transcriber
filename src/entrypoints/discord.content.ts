@@ -124,13 +124,17 @@ async function mount(item: HTMLElement, messageId: string, attachmentId: string)
 }
 
 function scan(): void {
-  for (const { messageId, attachmentId, item } of findClips()) {
-    const existing = item.nextElementSibling
-    if (existing?.classList.contains(BLOCK_CLASS)) {
-      if (existing.getAttribute(ID_ATTR) === `${messageId}:${attachmentId}`) continue
-      // Same node, different message: React re-used it.
-      existing.remove()
-    }
+  const clips = findClips()
+  const stamps = new Map<Element, string>(clips.map((c) => [c.item, `${c.messageId}:${c.attachmentId}`]))
+  // Every block whose player no longer plays the clip it was made for goes,
+  // including one whose player stopped being a voice message's at all, which
+  // `findClips` no longer returns: React re-used the node.
+  for (const block of document.querySelectorAll(`.${BLOCK_CLASS}`)) {
+    const prev = block.previousElementSibling
+    if (!prev || stamps.get(prev) !== block.getAttribute(ID_ATTR)) block.remove()
+  }
+  for (const { messageId, attachmentId, item } of clips) {
+    if (item.nextElementSibling?.classList.contains(BLOCK_CLASS)) continue
     mount(item, messageId, attachmentId).catch((e: unknown) => console.error('[SVT] failed to mount a clip:', e))
   }
 }
